@@ -1,0 +1,24 @@
+FROM registry.access.redhat.com/ubi9/python-314-minimal:latest as build
+
+## Need root since creating /models
+USER root
+
+# Model repo name from Hugging Face are downloaded to /models
+# https://huggingface.co/models
+ARG HUGGINGFACE_MODEL_REPO
+ARG HUGGINGFACE_ALLOW_PATTERNS="*"
+ENV HUGGINGFACE_ALLOW_PATTERNS=${HUGGINGFACE_ALLOW_PATTERNS}
+
+RUN pip install --upgrade --no-cache-dir pip && pip install --no-cache-dir huggingface_hub transformers accelerate
+
+COPY download_model.py .
+
+RUN python3 download_model.py
+
+FROM registry.access.redhat.com/ubi9/ubi-micro:latest
+
+COPY --from=build /models /models
+
+RUN chmod -Rf 775 /models
+
+USER 1001
